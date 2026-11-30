@@ -492,3 +492,21 @@ wcitomb (char *s, int wc, mbstate_t *ps)
 	return wcsnrtombs (s, &wcp, 2, SIZE_MAX, ps);
 }
 #endif
+
+#ifdef __OS2__
+/* if the dll name is lomger than 8 characters, then truncate it */
+char *os2_fixdllname(char *dst, const char *src)
+{
+    char drive[_MAX_DRIVE];
+    char dir[_MAX_DIR];
+    char name[_MAX_FNAME];
+    char ext[_MAX_EXT];
+
+    _splitpath(src, drive, dir, name, ext);
+    if (strlen(name) > 8)
+        name[8] = '\0';
+    _makepath(dst, drive, dir, name, ext);
+
+    return dst;
+}
+#endif

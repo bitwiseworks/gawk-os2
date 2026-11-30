@@ -77,6 +77,10 @@ extern int errno;
 #include <wchar.h>
 #include <wctype.h>
 
+#if defined(__OS2__)
+char *os2_fixdllname(char *dst, const char *src);
+#endif
+
 #if defined(__MINGW32__)
 
 /* Gawk functions: */
