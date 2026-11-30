@@ -79,6 +79,10 @@
 #include <sys/select.h>
 #endif	/* HAVE_SYS_SELECT_H */
 
+#ifdef __OS2__
+#include <libcx/net.h>
+#include <process.h>
+#endif
 #ifndef HAVE_GETADDRINFO
 #include "missing_d/getaddrinfo.h"
 #endif
@@ -350,7 +354,7 @@ init_csv_records(void)
 }
 
 
-#if defined(__MINGW32__) || defined(__CYGWIN__)
+#if defined(__MINGW32__) || defined(__CYGWIN__) || defined(__OS2__)
 /* binmode --- convert BINMODE to string for fopen */
 
 static const char *
@@ -1941,7 +1945,7 @@ strictopen:
 		if (openfd == INVALID_HANDLE && errno == ENOENT && save_errno)
 			errno = save_errno;
 	}
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) || defined(__OS2__)
 	if (openfd == INVALID_HANDLE && errno == EACCES) {
 		/* On OS/2 and Windows directory access via open() is
 		   not permitted.  */
@@ -2361,6 +2365,9 @@ use_pipes:
 	int save_stdout, save_stdin;
 	char *qcmd = NULL;
 #endif
+#if defined(__OS2__)
+	int save_stdout, save_stdin;
+#endif
 
 	if (pipe(ptoc) < 0)
 		return false;	/* errno set, diagnostic from caller */
@@ -2373,7 +2380,7 @@ use_pipes:
 		return false;
 	}
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) || defined(__OS2__)
 	save_stdin = dup(0);	/* duplicate stdin */
 	save_stdout = dup(1);	/* duplicate stdout */
 
@@ -2416,9 +2423,13 @@ use_pipes:
 	os_close_on_exec(save_stdout, str, "pipe", "from"); /* saved stdout of the parent process */
 
 	/* stderr does NOT get dup'ed onto child's stdout */
+#ifdef __OS2__
+	pid = spawnlp(P_NOWAIT, "sh", "sh", "-c", str, NULL);
+#else
 	pid = spawnl(P_NOWAIT, getenv("ComSpec"), "cmd.exe", "/c",
 		     qcmd = quote_cmd(str), NULL);
 	efree(qcmd);
+#endif
 
 	/* restore stdin and stdout */
 	close(1);
@@ -2514,7 +2525,7 @@ use_pipes:
 	else
 		find_output_wrapper(& rp->output);
 
-#if !defined(__MINGW32__)
+#if !defined(__MINGW32__) && !defined(__OS2__)
 	os_close_on_exec(ctop[0], str, "pipe", "from");
 	os_close_on_exec(ptoc[1], str, "pipe", "to");
 
@@ -2662,6 +2673,9 @@ gawk_popen(const char *cmd, struct redirect *rp)
 	int save_stdout;
 	char *qcmd = NULL;
 #endif
+#if defined(__EMX__)
+	int save_stdout;
+#endif
 
 	/*
 	 * We used to wait for any children to synchronize input and output,
@@ -2674,7 +2688,7 @@ gawk_popen(const char *cmd, struct redirect *rp)
 	if (pipe(p) < 0)
 		fatal(_("cannot open pipe `%s': %s"), cmd, strerror(errno));
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) || defined(__OS2__)
 	rp->iop = NULL;
 	save_stdout = dup(1); /* save stdout */
 	if (save_stdout == -1) {
@@ -2697,9 +2711,13 @@ gawk_popen(const char *cmd, struct redirect *rp)
 	os_close_on_exec(p[0], cmd, "pipe", "from"); /* pipe output: input of the parent process */
 	os_close_on_exec(save_stdout, cmd, "pipe", "from"); /* saved stdout of the parent process */
 
+#ifdef __OS2__
+	pid = spawnlp(P_NOWAIT, "sh", "sh", "-c", cmd, NULL);
+#else
 	pid = spawnl(P_NOWAIT, getenv("ComSpec"), "cmd.exe", "/c",
 		     qcmd = quote_cmd(cmd), NULL);
 	efree(qcmd);
+#endif
 
 	/* restore stdout */
 	close(1);
@@ -2729,7 +2747,7 @@ gawk_popen(const char *cmd, struct redirect *rp)
 		fatal(_("cannot create child process for `%s' (fork: %s)"), cmd, strerror(errno));
 	}
 	rp->pid = pid;
-#if !defined(__MINGW32__)
+#if !defined(__MINGW32__) && !defined(__OS2__)
 	if (close(p[1]) == -1) {
 		close(p[0]);
 		fatal(_("close of pipe failed: %s"), strerror(errno));
