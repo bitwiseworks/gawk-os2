@@ -112,12 +112,21 @@ load_ext(const char *name, const char *lib_name)
 
 	/* Per the GNU Coding standards */
 	gpl_compat = (int *) dlsym(dl, "plugin_is_GPL_compatible");
+#ifdef __OS2__
+	if (gpl_compat == NULL)
+		gpl_compat = (int *) dlsym(dl, "_plugin_is_GPL_compatible");
+#endif
 	if (gpl_compat == NULL)
 		fatal(_("load_ext: library `%s': does not define `plugin_is_GPL_compatible': %s"),
 				lib_name, dlerror());
 
 	install_func = (int (*)(const gawk_api_t *const, awk_ext_id_t))
 				dlsym(dl, INIT_FUNC);
+#ifdef __OS2__
+	if (install_func == NULL)
+		install_func = (int (*)(const gawk_api_t *const, awk_ext_id_t))
+				dlsym(dl, "_"INIT_FUNC);
+#endif
 	if (install_func == NULL)
 		fatal(_("load_ext: library `%s': cannot call function `%s': %s"),
 				lib_name, INIT_FUNC, dlerror());
