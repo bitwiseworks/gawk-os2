@@ -33,6 +33,10 @@
 #include <io.h>		/* for declaration of setmode(). */
 #endif
 
+#ifdef __OS2__
+#include <io.h>		/* for declaration of setmode(). */
+#endif
+
 #ifdef HAVE_SYS_PERSONALITY_H	// for linux
 #include <sys/personality.h>
 #endif
@@ -56,7 +60,11 @@
 const char quote = '\'';
 const char *defpath = DEFPATH;
 const char *deflibpath = DEFLIBPATH;
+#ifndef __OS2__
 const char envsep = ':';
+#else
+const char envsep = ';';
+#endif
 
 #ifndef INVALID_HANDLE
 /* FIXME: is this value for INVALID_HANDLE correct? */
@@ -69,9 +77,17 @@ const char *
 gawk_name(const char *filespec)
 {
 	const char *p;
+#ifdef __OS2__
+	const char *q;
+#endif
 
 	/* "path/name" -> "name" */
 	p = strrchr(filespec, '/');
+#ifdef __OS2__
+	/* OS/2 allows / for directory separator too */
+	if ((q = strrchr(filespec, '\\')) != NULL && (p == NULL || q > p)) /* support mixed d:\foo/bar\gawk.exe */
+		p = q;
+#endif
 	return (p == NULL ? (char *) filespec : p + 1);
 }
 
@@ -176,7 +192,12 @@ optimal_bufsize(int fd, struct stat *stb)
 int
 ispath(const char *file)
 {
+#ifdef __OS2__
+	return (strpbrk(file, "/\\") != NULL ||
+		(toupper(file[0]) >= 'A' && toupper(file[0]) <= 'Z' && file[1] == ':'));
+#else
 	return (strchr(file, '/') != NULL);
+#endif
 }
 
 /* isdirpunct --- return true if char is a directory separator */
@@ -184,7 +205,11 @@ ispath(const char *file)
 int
 isdirpunct(int c)
 {
+#ifdef __OS2__
+	return (strchr(":\\/", c) != NULL);
+#else
 	return (c == '/');
+#endif
 }
 
 /* os_close_on_exec --- set close on exec flag, print warning if fails */
@@ -279,7 +304,7 @@ os_is_setuid()
 int
 os_setbinmode(int fd, int mode)
 {
-#ifdef __CYGWIN__
+#if defined(__CYGWIN__) || defined(__OS2__)
 	setmode (fd, mode);
 #endif
 	return 0;
