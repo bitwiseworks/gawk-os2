@@ -1875,6 +1875,8 @@ platform_name()
 	return "mingw";
 #elif defined(USE_EBCDIC)
 	return "os390";
+#elif defined(__OS2__)
+	return "os2";
 #else
 	return "posix";
 #endif
